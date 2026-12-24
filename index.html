@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ru" data-platform="pc">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,
+maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Последняя частота — Сезон 1</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+ margin:0;background:#030507;color:#eee;
+ font-family:Arial,sans-serif;overflow:hidden;
+ user-select:none;touch-action:manipulation
+}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+button{
+ font:inherit;color:inherit;background:none;
+ border:0;cursor:pointer;touch-action:manipulation
+}
+button:disabled{opacity:.3;cursor:default}
+button:hover:not(:disabled){color:#dfb794}
+#menu{
+ position:fixed;inset:0;padding:7vh 8vw;
+ background:linear-gradient(90deg,#030507ed,transparent);
+ display:flex;flex-direction:column;
+ justify-content:center;align-items:flex-start;
+ overflow:auto
+}
+h1{
+ font-family:Georgia,serif;font-weight:400;
+ font-size:clamp(30px,5.8vw,90px);
+ letter-spacing:.12em;line-height:1.08;
+ margin:0 0 12px
+}
+.sub{
+ color:#a7b3be;font-size:11px;
+ letter-spacing:4px;margin-bottom:30px
+}
+.menuBtn{
+ display:block;padding:10px 0;
+ font-size:clamp(13px,1.4vw,19px);
+ letter-spacing:3px;text-align:left;
+ transition:.25s
+}
+.menuBtn:hover{transform:translateX(10px)}
+.small{
+ color:#85929c;font-size:11px;
+ letter-spacing:1px;line-height:1.6
+}
+#panel{
+ position:fixed;inset:0;display:grid;
+ place-items:center;background:#020408b8;
+ backdrop-filter:blur(7px);padding:18px;
+ overflow:auto
+}
+.card{
+ width:min(580px,95vw);
+ background:#0c1219ef;border:1px solid #ffffff24;
+ padding:28px;box-shadow:0 20px 100px #000
+}
+.card h2{
+ font-weight:400;letter-spacing:3px;
+ font-size:21px;margin-top:0
+}
+.card p{line-height:1.6;color:#c3ced8}
+.action{
+ border:1px solid #ffffff40;
+ padding:13px 18px;margin:6px 5px 0 0;
+ font-size:13px;letter-spacing:1px
+}
+#hud{
+ position:fixed;top:max(20px,env(safe-area-inset-top));
+ left:5%;right:5%;display:flex;
+ justify-content:space-between;align-items:center;
+ font-size:12px;letter-spacing:2px
+}
+#objective{max-width:65%;line-height:1.6}
+#dialog{
+ position:fixed;bottom:5%;left:10%;right:10%;
+ padding:22px;background:linear-gradient(
+ 90deg,#05080af5,#0a1018e8);
+ border-left:2px solid #cda887;
+ box-shadow:0 0 80px #000
+}
+#speaker{color:#d9b799;font-size:12px;letter-spacing:3px}
+#speech{font-size:clamp(16px,2vw,24px);line-height:1.5}
+#touch{
+ position:fixed;bottom:max(20px,env(safe-area-inset-bottom));
+ left:5%;right:5%;display:flex;
+ justify-content:space-between;pointer-events:none
+}
+.pad{display:flex;gap:12px}
+.control{
+ pointer-events:auto;width:64px;height:64px;
+ border:1px solid #ffffff45;border-radius:50%;
+ background:#101a257d;color:white;
+ font-size:23px;touch-action:none
+}
+.control:active{background:#ffffff40}
+#quiet{
+ position:fixed;inset:0;pointer-events:none;
+ background:radial-gradient(transparent 20%,#000b);
+ display:flex;flex-direction:column;
+ justify-content:center;align-items:center;
+ text-align:center
+}
+#quiet h2{letter-spacing:5px;font-size:clamp(16px,3vw,32px)}
+#timer{font-size:54px;font-weight:200;letter-spacing:5px}
+#meter{
+ width:min(320px,75vw);height:9px;
+ background:#ffffff25;margin:20px 0;overflow:hidden
+}
+#level{height:100%;width:0;background:#a2d3b9}
+#noiseText{font-size:13px;letter-spacing:3px}
+#hint{
+ position:fixed;bottom:18%;left:0;right:0;
+ text-align:center;color:#ddd;font-size:14px;
+ pointer-events:none;text-shadow:0 2px 8px #000
+}
+input{width:100%;accent-color:#c19372}
+[hidden]{display:none!important}
+@media(max-height:500px){
+ #menu{padding:15px 7vw;justify-content:flex-start}
+ h1{font-size:32px}
+ .sub{margin-bottom:10px}
+ .menuBtn{padding:6px 0;font-size:12px}
+ .card{padding:16px}
+ #dialog{bottom:3%;padding:12px}
+ #speech{margin:8px 0;font-size:16px}
+ .control{width:53px;height:53px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="scene"></canvas>
+
+<div id="menu">
+ <div class="sub">ИНТЕРАКТИВНАЯ ИСТОРИЯ</div>
+ <h1>ПОСЛЕДНЯЯ<br>ЧАСТОТА</h1>
+ <div class="sub">СЕЗОН 01 · ВОЗВРАЩЕНИЕ</div>
+ <button class="menuBtn" id="resume">ПРОДОЛЖИТЬ</button>
+ <button class="menuBtn" id="newGame">НОВАЯ ИГРА</button>
+ <button class="menuBtn" id="episodes">ЭПИЗОДЫ</button>
+ <button class="menuBtn" id="settings">НАСТРОЙКИ</button>
+ <button class="menuBtn" id="download">СКАЧАТЬ ВЕРСИЮ ДЛЯ IPHONE</button>
+ <br>
+ <div class="small" id="edition"></div>
+ <div class="small">03:17 · СЕВЕРСК-17 · ПРОТОТИП 0.1</div>
+</div>
+
+<div id="hud" hidden>
+ <div id="objective"></div>
+ <button id="pause" class="action">Ⅱ</button>
+</div>
+
+<div id="hint" hidden></div>
+
+<div id="touch" hidden>
+ <div class="pad">
+  <button id="left" class="control">◀</button>
+  <button id="right" class="control">▶</button>
+ </div>
+ <div class="pad">
+  <button id="flash" class="control">🔦</button>
+  <button id="interact" class="control">✋</button>
+ </div>
+</div>
+
+<div id="dialog" hidden>
+ <div id="speaker"></div>
+ <p id="speech"></p>
+ <div id="answers"></div>
+</div>
+
+<div id="quiet" hidden>
+ <h2>НЕ ИЗДАВАЙ НИ ЗВУКА</h2>
+ <div style="font-size:35px">🎙</div>
+ <div id="meter"><div id="level"></div></div>
+ <div id="noiseText">ОН СОВСЕМ РЯДОМ</div>
+ <div id="timer">12</div>
+</div>
+
+<div id="panel" hidden>
+ <div class="card" id="card"></div>
+</div>
+
+<script>
+const original='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const $=id=>document.getElementById(id);
+const iphone=document.documentElement.dataset.platform==='iphone';
+const mobile=iphone||navigator.maxTouchPoints>0;
+const canvas=$('scene'),ctx=canvas.getContext('2d');
+let W,H,dpr;
+
+function resize(){
+ W=innerWidth;H=innerHeight;
+ dpr=Math.min(devicePixelRatio||1,2);
+ canvas.width=W*dpr;canvas.height=H*dpr;
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+resize();
+addEventListener('resize',resize);
+
+let state='menu',pos=.08,stage=0,torch=false;
+let facing=1,trust=0,midChoice=0;
+let sensitivity=55,keys={},last=performance.now();
+let stream=null,audio=null,analyser=null,samples=null;
+let remaining=12,loudTime=0,grace=0;
+let enemy=0;
+let saved=null;
+
+try{
+ saved=JSON.parse(localStorage.getItem('LFsave1'));
+ sensitivity=Number(localStorage.getItem('LFsense'))||55;
+}catch(e){}
+
+$('edition').textContent=iphone?'IPHONE EDITION':'PC EDITION';
+$('download').hidden=iphone;
+$('resume').disabled=!saved;
+
+$('download').onclick=()=>{
+ const html=original.replace(
+ 'data-platform="pc"','data-platform="iphone"');
+ const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;a.download='LastFrequency_iPhone.html';
+ document.body.appendChild(a);
+ a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),5000);
+};
+
+function save(){
+ saved={pos,stage,trust,midChoice};
+ try{
+  localStorage.setItem('LFsave1',JSON.stringify(saved));
+ }catch(e){}
+ $('resume').disabled=false;
+}
+
+function hideAll(){
+ ['menu','hud','touch','dialog','panel','quiet','hint']
+ .forEach(id=>$(id).hidden=true);
+ keys={};
+}
+
+function menu(){
+ stopMic();hideAll();state='menu';
+ $('menu').hidden=false;
+ $('resume').disabled=!saved;
+}
+
+function panel(title,text,buttons){
+ hideAll();state='panel';
+ $('panel').hidden=false;
+ const c=$('card');
+ c.replaceChildren();
+ const h=document.createElement('h2');
+ h.textContent=title;c.appendChild(h);
+ const p=document.createElement('p');
+ p.textContent=text;c.appendChild(p);
+ buttons.forEach(([label,fn])=>{
+  const b=document.createElement('button');
+  b.className='action';b.textContent=label;
+  b.onclick=fn;c.appendChild(b);
+ });
+}
+
+$('settings').onclick=()=>{
+ panel('НАСТРОЙКИ',
+ 'Чувствительность микрофона. Чем выше значение, тем тише должен быть звук вокруг вас.',
+ [['НАЗАД',menu]]);
+ const r=document.createElement('input');
+ r.type='range';r.min=1;r.max=100;r.value=sensitivity;
+ const label=document.createElement('p');
+ label.textContent=sensitivity+'%';
+ r.oninput=()=>{
+  sensitivity=Number(r.value);
+  label.textContent=sensitivity+'%';
+  try{localStorage.setItem('LFsense',sensitivity)}catch(e){}
+ };
+ $('card').append(r,label);
+};
+
+$('episodes').onclick=()=>panel(
+ 'ЭПИЗОДЫ',
+ '01 — Возвращение · Играбельный пролог. Остальные четыре эпизода находятся на стадии сценария.',
+ [['НАЧАТЬ',start],['НАЗАД',menu]]
+);
+
+function talk(lines,done){
+ hideAll();state='dialog';
+ $('dialog').hidden=false;
+ let n=0;
+ function next(){
+  if(n>=lines.length){done();return}
+  const line=lines[n++];
+  $('speaker').textContent=line[0];
+  $('speech').textContent=line[1];
+  const a=$('answers');a.replaceChildren();
+  const options=line[2]||[['ДАЛЕЕ',null]];
+  options.forEach(([text,fn])=>{
+   const b=document.createElement('button');
+   b.className='action';b.textContent=text;
+   b.onclick=()=>{if(fn)fn();next()};
+   a.appendChild(b);
+  });
+ }
+ next();
+}
+
+function play(){
+ hideAll();state='play';
+ $('hud').hidden=false;
+ $('touch').hidden=!mobile;
+ $('hint').hidden=false;
+ updateObjective();
+}
+
+function updateObjective(){
+ const tasks=[
+ 'Осмотрите радиоприёмник',
+ 'Доберитесь до лестницы',
+ 'Осмотрите старую фотографию',
+ 'Доберитесь до выхода',
+ 'Откройте последнюю дверь'
+ ];
+ $('objective').textContent='ЭП. 01 / '+tasks[stage];
+ $('hint').textContent=mobile?
+ 'Используйте стрелки и фонарик':
+ 'A / D — движение    ·    F — фонарик    ·    E — действие';
+}
+
+function start(){
+ stopMic();pos=.08;stage=0;trust=0;
+ midChoice=0;torch=false;facing=1;
+ talk([
+ ['СЕВЕРСК-17','17 октября 2028 года. 03:17 ночи.'],
+ ['АРТЁМ','Три года я не был в этом доме...'],
+ ['АРТЁМ','Мам, зачем ты просила меня вернуться?'],
+ ['РАДИО','...Тём... Ты меня слышишь?..'],
+ ['АРТЁМ','Алиса?'],
+ ['АЛИСА','Тише. Он опять ходит по коридору.'],
+ ['АРТЁМ','Кто он? Где ты вообще?'],
+ ['АЛИСА','Не включай свет, когда он рядом. И пожалуйста... не разговаривай.']
+ ],()=>{save();play()});
+}
+
+$('newGame').onclick=start;
+$('resume').onclick=()=>{
+ if(!saved)return;
+ pos=saved.pos;stage=saved.stage;
+ trust=saved.trust||0;midChoice=saved.midChoice||0;
+ torch=false;play();
+};
+
+function flash(){
+ if(state==='play')torch=!torch;
+}
+$('flash').onclick=flash;
+
+function interact(){
+ if(state!=='play')return;
+ if(stage===0&&Math.abs(pos-.25)<.09){
+  talk([
+   ['РАДИО','Тём... У тебя фонарик с собой?'],
+   ['АРТЁМ','Да. А что?'],
+   ['АЛИСА','Если увидишь человека без лица, сразу спрячься.'],
+   ['АЛИСА','Ты ведь веришь мне?',[
+    ['Я ВЕРЮ ТЕБЕ',()=>trust++],
+    ['ЭТО КАКАЯ-ТО ШУТКА?',()=>trust--],
+    ['ПРОМОЛЧАТЬ',null]
+   ]],
+   ['АЛИСА','В конце коридора есть лестница. Иди туда.']
+  ],()=>{stage=1;save();play()});
+ }else if(stage===2&&Math.abs(pos-.64)<.09){
+  talk([
+   ['АРТЁМ','Фотография... Мы с Алисой.'],
+   ['АРТЁМ','Но кто стоит за нами?'],
+   ['НЕИЗВЕСТНЫЙ','Ты ведь уже был здесь, Артём.'],
+   ['АРТЁМ','Что мне делать?',[
+    ['ЗАБРАТЬ ФОТОГРАФИЮ',()=>midChoice=1],
+    ['ОСТАВИТЬ ЕЁ',()=>midChoice=2]
+   ]],
+   ['АЛИСА','Слышишь? Он возвращается! Беги к выходу!']
+  ],()=>{stage=3;save();play()});
+ }else if(stage===4&&pos>.88){
+  talk([
+   ['АРТЁМ','Дверь открыта...'],
+   ['АЛИСА',trust>0?
+    'Спасибо, что поверил мне. Теперь я могу тебе рассказать правду.':
+    'Ты всё ещё думаешь, что меня не существует?'],
+   ['АРТЁМ',midChoice===1?
+    'На фотографии... этот человек выглядит как я.':
+    'Мне не стоило оставлять ту фотографию.'],
+   ['АЛИСА','Тём, тот человек в коридоре...'],
+   ['АЛИСА','Это ты. Только из другой жизни.'],
+   ['НЕИЗВЕСТНЫЙ','А теперь моя очередь вернуться домой.']
+  ],()=>{
+   panel('КОНЕЦ ПРОЛОГА',
+   'Вы пережили две встречи с неизвестным. Продолжение истории — «Нас было четверо».',
+   [['В МЕНЮ',menu],['ЗАНОВО',start]]);
+  });
+ }else{
+  $('hint').textContent='Подойдите ближе к нужному предмету';
+ }
+}
+$('interact').onclick=interact;
+
+function bindMove(id,key){
+ const b=$(id);
+ b.onpointerdown=e=>{
+  e.preventDefault();
+  b.setPointerCapture(e.pointerId);
+  keys[key]=true;
+ };
+ b.onpointerup=b.onpointercancel=
+ b.onlostpointercapture=()=>keys[key]=false;
+}
+bindMove('left','a');
+bindMove('right','d');
+
+addEventListener('keydown',e=>{
+ const k=e.code;
+ if(k==='KeyA'||k==='ArrowLeft')keys.a=true;
+ if(k==='KeyD'||k==='ArrowRight')keys.d=true;
+ if(e.repeat)return;
+ if(k==='KeyF')flash();
+ if(k==='KeyE')interact();
+ if(k==='Escape'&&state==='play')pause();
+});
+addEventListener('keyup',e=>{
+ if(['KeyA','ArrowLeft'].includes(e.code))keys.a=false;
+ if(['KeyD','ArrowRight'].includes(e.code))keys.d=false;
+});
+addEventListener('blur',()=>keys={});
+
+function pause(){
+ panel('ПАУЗА','03:17 — Возвращение',
+ [['ПРОДОЛЖИТЬ',play],['В МЕНЮ',menu]]);
+}
+$('pause').onclick=pause;
+
+function warning(which){
+ enemy=which;torch=false;
+ panel('НЕ ИЗДАВАЙ НИ ЗВУКА',
+ which===1?
+ 'Кто-то открыл дверь. Спрячьтесь и сохраняйте тишину 12 секунд. Игра проверит настоящий микрофон.':
+ 'Он стоит прямо за вами. Не издавайте ни звука в течение 15 секунд. Микрофон будет включён только на время сцены.',
+ [['🎙 ВКЛЮЧИТЬ МИКРОФОН',startMic],
+ ['В МЕНЮ',menu]]);
+}
+
+function stopMic(){
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ if(audio)audio.close().catch(()=>{});
+ stream=null;audio=null;analyser=null;samples=null;
+}
+
+async function startMic(){
+ state='request';
+ $('card').textContent='Ожидание разрешения на микрофон...';
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC||!navigator.mediaDevices?.getUserMedia)
+   throw Error('Микрофон недоступен');
+  audio=new AC();
+  await audio.resume();
+  stream=await navigator.mediaDevices.getUserMedia({
+   audio:{
+    echoCancellation:true,
+    noiseSuppression:false,
+    autoGainControl:false
+   }
+  });
+  const source=audio.createMediaStreamSource(stream);
+  analyser=audio.createAnalyser();
+  analyser.fftSize=2048;
+  source.connect(analyser);
+  samples=new Float32Array(analyser.fftSize);
+  hideAll();state='quiet';
+  $('quiet').hidden=false;
+  remaining=enemy===1?12:15;
+  loudTime=0;grace=1.2;
+  $('timer').textContent=remaining;
+ }catch(e){
+  micError();
+ }
+}
+
+function micError(){
+ stopMic();
+ panel('МИКРОФОН НЕДОСТУПЕН',
+ 'Проверьте разрешение на микрофон. На iPhone откройте игру в Safari через HTTPS. Для прохождения этой сцены нужен работающий микрофон.',
+ [['ПОВТОРИТЬ',startMic],['В МЕНЮ',menu]]);
+}
+
+function listen(dt){
+ const track=stream?.getAudioTracks()[0];
+ if(!track||track.readyState!=='live'||
+ track.muted||audio.state!=='running'){
+  micError();return;
+ }
+ analyser.getFloatTimeDomainData(samples);
+ let sum=0;
+ for(let i=0;i<samples.length;i++)
+  sum+=samples[i]*samples[i];
+ const rms=Math.sqrt(sum/samples.length);
+ const db=20*Math.log10(Math.max(rms,.000001));
+ const threshold=-20-sensitivity*.35;
+ const loud=db>threshold;
+ const percent=Math.max(0,Math.min(100,(db+80)/80*100));
+
+ $('level').style.width=percent+'%';
+ $('level').style.background=loud?'#e44242':'#a2d3b9';
+ $('noiseText').textContent=grace>0?
+ 'ЗАТИХНИТЕ...':loud?'ТИШЕ! ОН СЛЫШИТ!':'ОН СОВСЕМ РЯДОМ';
+ $('noiseText').style.color=loud?'#ff7777':'#fff';
+
+ if(grace>0){grace-=dt;return}
+ remaining-=dt;
+ loudTime=loud?loudTime+dt:Math.max(0,loudTime-dt*1.7);
+ $('timer').textContent=Math.max(0,Math.ceil(remaining));
+
+ if(loudTime>.23){
+  stopMic();hideAll();state='caught';
+  setTimeout(()=>{
+   if(state!=='caught')return;
+   panel('ОН ВАС УСЛЫШАЛ',
+   'Шум выдал ваше местоположение. Возвращение к последней контрольной точке.',
+   [['ПОВТОРИТЬ',()=>warning(enemy)],['В МЕНЮ',menu]]);
+  },1000);
+ }else if(remaining<=0){
+  stopMic();
+  if(enemy===1){
+   stage=2;pos=.49;
+   talk([
+    ['АРТЁМ','Кажется... он ушёл.'],
+    ['АЛИСА','Не оборачивайся.'],
+    ['АЛИСА','На столе лежит наша фотография. Найди её.']
+   ],()=>{save();play()});
+  }else{
+   stage=4;pos=.84;
+   talk([
+    ['АРТЁМ','Я больше не слышу шагов.'],
+    ['АЛИСА','Осталась последняя дверь.'],
+    ['АЛИСА','Что бы ты ни увидел, помни, что я люблю тебя.']
+   ],()=>{save();play()});
+  }
+ }
+}
+
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  keys={};
+  if(state==='quiet'){
+   stopMic();warning(enemy);
+  }
+ }
+});
+
+function person(x,y,size,monster=false){
+ const c=ctx;
+ c.save();c.translate(x,y);c.scale(size,size);
+ c.fillStyle=monster?'#090909':'#17212a';
+ c.beginPath();
+ c.moveTo(-17,-75);c.lineTo(-22,-29);
+ c.lineTo(-10,-29);c.lineTo(-9,0);
+ c.lineTo(-1,0);c.lineTo(2,-27);
+ c.lineTo(8,0);c.lineTo(17,0);
+ c.lineTo(15,-35);c.lineTo(23,-34);
+ c.lineTo(17,-74);c.closePath();c.fill();
+ c.fillStyle=monster?'#282a28':'#80736c';
+ c.beginPath();c.ellipse(0,-87,13,17,0,0,Math.PI*2);c.fill();
+ c.fillStyle='#0a0f14';
+ c.beginPath();c.arc(0,-94,13,Math.PI,Math.PI*2);c.fill();
+ if(monster){
+  c.fillStyle='#080808';c.fillRect(-11,-93,22,16);
+  c.fillStyle='#c8c5b9';
+  c.fillRect(-7,-89,3,2);c.fillRect(5,-89,3,2);
+ }
+ c.restore();
+}
+
+function draw(time){
+ const c=ctx;
+ c.clearRect(0,0,W,H);
+ const g=c.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,'#111b26');
+ g.addColorStop(.7,'#263239');
+ g.addColorStop(1,'#080c12');
+ c.fillStyle=g;c.fillRect(0,0,W,H);
+
+ // Старые окна и дождь
+ for(let j=0;j<6;j++){
+  const x=j*W/5-W*.025;
+  c.fillStyle='#0c131b';
+  c.fillRect(x,H*.13,W*.125,H*.44);
+  c.fillStyle='#344958';
+  c.fillRect(x+5,H*.14,W*.125-10,H*.41);
+  c.save();
+  c.beginPath();c.rect(x+5,H*.14,W*.125-10,H*.41);c.clip();
+  c.strokeStyle='#bcd8e044';
+  for(let i=0;i<38;i++){
+   const rx=x+(i*37)%(W*.125);
+   const ry=H*.14+((i*83+time*.17)%(H*.44));
+   c.beginPath();c.moveTo(rx,ry);
+   c.lineTo(rx-3,ry+13);c.stroke();
+  }
+  c.restore();
+  c.fillStyle='#111922';
+  c.fillRect(x+W*.06,H*.13,5,H*.44);
+  c.fillRect(x,H*.33,W*.125,5);
+ }
+
+ c.fillStyle='#101820';
+ c.fillRect(0,H*.61,W,H*.15);
+ c.fillStyle='#0c1016';
+ c.fillRect(0,H*.76,W,H*.24);
+
+ for(let i=0;i<18;i++){
+  c.strokeStyle='#53626d25';
+  c.beginPath();
+  c.moveTo(i*W/17,H*.76);
+  c.lineTo((i-3)*W/11,H);c.stroke();
+ }
+
+ // Дверь
+ c.fillStyle='#080b0e';
+ c.fillRect(W*.89,H*.22,W*.105,H*.54);
+ c.fillStyle='#795f45';
+ c.fillRect(W*.9,H*.48,6,6);
+
+ // Радиоприёмник и фотография
+ for(const x of [.25,.64]){
+  c.fillStyle='#281e1b';
+  c.fillRect(W*x-30,H*.63,60,H*.13);
+  c.fillStyle='#40342e';
+  c.fillRect(W*x-35,H*.62,70,8);
+ }
+ c.fillStyle='#181d20';
+ c.fillRect(W*.25-22,H*.62-28,44,28);
+ c.fillStyle='#b8894c';
+ c.fillRect(W*.25-15,H*.62-21,25,5);
+ c.fillStyle='#b4aca0';
+ c.fillRect(W*.64-10,H*.62-18,22,18);
+
+ const menuView=state==='menu';
+ const px=W*pos,py=H*.76;
+ const scale=Math.max(.65,Math.min(1.8,H/520));
+
+ // Освещение коридора
+ c.fillStyle='#000000a8';c.fillRect(0,0,W,H);
+
+ if(menuView){
+  person(W*.79,py,scale*1.7,true);
+ }else if(state==='quiet'||state==='caught'){
+  const x=W*.5+Math.sin(time*.0017)*W*.13;
+  person(x,py,scale*1.65,true);
+ }else{
+  if(torch){
+   c.save();
+   c.beginPath();
+   c.moveTo(px,py-57*scale);
+   c.lineTo(px+facing*W*.45,py-H*.52);
+   c.lineTo(px+facing*W*.45,py+H*.15);
+   c.closePath();c.clip();
+   const light=c.createRadialGradient(
+    px,py-57*scale,0,px,py-57*scale,W*.46);
+   light.addColorStop(0,'#fff4ce66');
+   light.addColorStop(.65,'#ffe9b845');
+   light.addColorStop(1,'#ffe9b800');
+   c.fillStyle=light;c.fillRect(0,0,W,H);
+   c.restore();
+  }
+  person(px,py,scale);
+ }
+
+ // Мерцание потолочного освещения
+ const flicker=Math.sin(time*.016)>.97?.025:.12;
+ const glow=c.createRadialGradient(
+  W*.72,H*.19,0,W*.72,H*.19,H*.61);
+ glow.addColorStop(0,`rgba(188,215,230,${flicker})`);
+ glow.addColorStop(1,'#00000000');
+ c.fillStyle=glow;c.fillRect(0,0,W,H);
+
+ const vignette=c.createRadialGradient(
+ W*.5,H*.5,H*.12,W*.5,H*.5,Math.max(W,H)*.74);
+ vignette.addColorStop(0,'#00000000');
+ vignette.addColorStop(1,'#000000ed');
+ c.fillStyle=vignette;c.fillRect(0,0,W,H);
+
+ if(state==='caught'){
+  c.fillStyle='#170303';c.fillRect(0,0,W,H);
+  person(W*.5,H*2.55,H/42,true);
+  c.fillStyle='#bc0d0d44';c.fillRect(0,0,W,H);
+ }
+
+ // Лёгкое плёночное зерно
+ c.fillStyle='#ffffff0c';
+ for(let i=0;i<300;i++)
+  c.fillRect(Math.random()*W,Math.random()*H,1,1);
+}
+
+function frame(t){
+ const dt=Math.min(.08,(t-last)/1000);last=t;
+ if(state==='play'){
+  const dir=(keys.d?1:0)-(keys.a?1:0);
+  if(dir)facing=dir;
+  pos=Math.max(.035,Math.min(.965,pos+dir*dt*.115));
+  if(stage===1&&pos>=.44)warning(1);
+  if(stage===3&&pos>=.8)warning(2);
+
+  if(state==='play'){
+   const near=(stage===0&&Math.abs(pos-.25)<.09)||
+    (stage===2&&Math.abs(pos-.64)<.09)||
+    (stage===4&&pos>.88);
+   if(near){
+    $('hint').textContent=mobile?
+    '✋ Взаимодействовать':'[ E ] Взаимодействовать';
+   }else{
+    updateObjective();
+   }
+  }
+ }
+ if(state==='quiet')listen(dt);
+ draw(t);
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
